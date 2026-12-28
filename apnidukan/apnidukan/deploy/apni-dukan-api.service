@@ -1,0 +1,28 @@
+[Unit]
+Description=Apni Dukan Marketplace API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=apnidukan
+Group=apnidukan
+WorkingDirectory=/opt/apnidukan
+EnvironmentFile=/etc/apnidukan/apnidukan.env
+Environment=SPRING_PROFILES_ACTIVE=prod
+ExecStart=/usr/bin/java -XX:+UseG1GC -XX:MaxRAMPercentage=70 -jar /opt/apnidukan/current/apnidukan.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=45
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/apnidukan
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

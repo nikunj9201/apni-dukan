@@ -1,0 +1,62 @@
+CREATE TABLE orders (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    customer_id BIGINT NOT NULL,
+    shop_id BIGINT NOT NULL,
+    order_number VARCHAR(40) NOT NULL,
+    subtotal DECIMAL(12, 2) NOT NULL,
+    delivery_charge DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    discount_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    platform_commission DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    total_amount DECIMAL(12, 2) NOT NULL,
+    payment_method VARCHAR(24) NOT NULL,
+    payment_status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+    order_status VARCHAR(32) NOT NULL DEFAULT 'PENDING_PAYMENT',
+    delivery_address_snapshot JSON NOT NULL,
+    customer_notes VARCHAR(1000) NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    CONSTRAINT uk_orders_order_number UNIQUE (order_number),
+    INDEX idx_orders_customer_created (customer_id, created_at),
+    INDEX idx_orders_shop_status_created (shop_id, order_status, created_at),
+    INDEX idx_orders_payment_status (payment_status, created_at),
+    CONSTRAINT chk_orders_amounts CHECK (subtotal >= 0 AND delivery_charge >= 0 AND discount_amount >= 0 AND platform_commission >= 0 AND total_amount >= 0),
+    CONSTRAINT chk_orders_payment_method CHECK (payment_method IN ('ONLINE', 'CASH_ON_DELIVERY')),
+    CONSTRAINT chk_orders_payment_status CHECK (payment_status IN ('PENDING', 'AUTHORIZED', 'PAID', 'FAILED', 'REFUND_PENDING', 'REFUNDED', 'PARTIALLY_REFUNDED')),
+    CONSTRAINT chk_orders_status CHECK (order_status IN ('PENDING_PAYMENT', 'PLACED', 'ACCEPTED', 'REJECTED', 'PROCESSING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED')),
+    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customer_profiles (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_orders_shop FOREIGN KEY (shop_id) REFERENCES shops (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE order_items (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_id BIGINT NOT NULL,
+    product_id BIGINT NULL,
+    product_name VARCHAR(200) NOT NULL,
+    product_sku VARCHAR(80) NULL,
+    quantity INT UNSIGNED NOT NULL,
+    unit_price DECIMAL(12, 2) NOT NULL,
+    total_price DECIMAL(12, 2) NOT NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    INDEX idx_order_items_order (order_id),
+    INDEX idx_order_items_product (product_id),
+    CONSTRAINT chk_order_items_values CHECK (quantity > 0 AND unit_price >= 0 AND total_price >= 0),
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE order_status_history (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_id BIGINT NOT NULL,
+    previous_status VARCHAR(32) NULL,
+    new_status VARCHAR(32) NOT NULL,
+    changed_by_user_id BIGINT NULL,
+    notes VARCHAR(1000) NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    INDEX idx_order_status_history_order_created (order_id, created_at),
+    INDEX idx_order_status_history_actor (changed_by_user_id),
+    CONSTRAINT fk_order_status_history_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_order_status_history_actor FOREIGN KEY (changed_by_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
