@@ -37,6 +37,8 @@ Store secrets in a root-owned secret manager or `/etc/apnidukan/apnidukan.env` w
 
 `application-prod.properties` requires the DB URL, username/password, and JWT secret. R2/Cashfree are feature-gated. Production errors omit messages, binding details, stack traces, and exception class names. Hibernate remains `validate`; Flyway clean is disabled.
 
+Admin bootstrap is disabled by default. For a one-time setup, set `ADMIN_BOOTSTRAP_ENABLED=true`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` in the application process environment (optionally set `ADMIN_BOOTSTRAP_NAME`), then start the backend. It creates or updates that account as active, email-verified, and assigned the `ADMIN` role, storing only a BCrypt password hash. While enabled, it resets that account's password at every startup, so disable it immediately after the initial run and never leave it enabled for normal production operation.
+
 ## Clean-database release gate
 
 Use an isolated disposable MySQL 8 database or the Docker-enabled integration suite. Do not point the clean-schema test at a production or shared database.
@@ -77,7 +79,7 @@ Logs go to stdout/stderr for systemd journal collection. Configure journald rete
 
 The API uses stateless bearer tokens. Only HTTPS should be public; terminate TLS at Nginx and forward `X-Forwarded-Proto`. The sample config sets upload limits and long-lived caching only on `/assets/`; do not apply immutable caching to API or dynamic presigned URLs. R2 objects are immutable random keys: the backend sets cache headers, using private short cache-control without a public CDN and year-long immutable caching with a configured public CDN.
 
-Current deployment config does not set an application CORS allowlist. Prefer the same-origin proxy setup above. If the frontend must use a distinct origin, configure a strict explicit-origin CORS policy in the backend before deployment; never use wildcard origins with credentials. Verify browser preflight and bearer Authorization requests against that exact origin.
+The backend allows `http://localhost:5173` by default for local development. Production should prefer the same-origin proxy setup above. If the frontend must use a distinct origin, set `CORS_ALLOWED_ORIGINS` to its exact origin(s) in the backend environment; comma-separate multiple origins. The production profile requires this setting. The backend allows only the configured origins, common API methods, and the `Authorization`, `Content-Type`, and `Accept` headers. Never use wildcard origins with credentials. Verify browser preflight and bearer Authorization requests against the configured origin.
 
 ## Backups, restore, rollback
 
